@@ -1,0 +1,23 @@
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.Python
+
+# Models
+models/
+*.pkl
+*.joblib
+
+# Dataset
+dataset/*.csv
+!dataset/sample_data.csv
+
+# IDE
+.vscode/
+.idea/
