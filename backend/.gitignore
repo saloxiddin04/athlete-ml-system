@@ -10,7 +10,6 @@ __pycache__/
 .Python
 
 # Models
-models/
 *.pkl
 *.joblib
 

@@ -9,7 +9,6 @@ from scipy.cluster.hierarchy import dendrogram, linkage
 import io
 import base64
 import os
-import json
 
 class ClusteringService:
     def __init__(self, data_path='dataset/gym_members_clean.csv', model_path='models/'):
@@ -181,32 +180,59 @@ class ClusteringService:
             cluster_data = self.df[self.df['Cluster'] == cluster_id]
             cluster_info = self.get_cluster_info(cluster_id)
 
-            # Get athletes in this cluster
+            # NaN va inf qiymatlarni tekshirish
+            avg_age = cluster_data['Age'].mean()
+            avg_weight = cluster_data['Weight'].mean()
+            avg_height = cluster_data['Height'].mean()
+            avg_calories = cluster_data['Calories_Burned'].mean()
+            avg_duration = cluster_data['Session_Duration'].mean()
+
+            # JSON serializatsiya uchun barcha qiymatlarni tekshirish
+            if pd.isna(avg_age) or np.isinf(avg_age):
+                avg_age = 0.0
+            if pd.isna(avg_weight) or np.isinf(avg_weight):
+                avg_weight = 0.0
+            if pd.isna(avg_height) or np.isinf(avg_height):
+                avg_height = 0.0
+            if pd.isna(avg_calories) or np.isinf(avg_calories):
+                avg_calories = 0.0
+            if pd.isna(avg_duration) or np.isinf(avg_duration):
+                avg_duration = 0.0
+
+            # Get athletes in this cluster (first 5 as example)
             athletes_list = []
-            for _, row in cluster_data.iterrows():
-                athlete = row.drop(['Cluster', 'Cluster_Name', 'Cluster_Icon']).to_dict()
-                # Convert numpy types to Python types
-                for key, value in athlete.items():
-                    if hasattr(value, 'item'):
-                        athlete[key] = value.item()
+            for _, row in cluster_data.head(5).iterrows():
+                athlete = {}
+                for col in row.index:
+                    if col not in ['Cluster', 'Cluster_Name', 'Cluster_Icon']:
+                        value = row[col]
+                        # Convert numpy types to Python native types
+                        if hasattr(value, 'item'):
+                            value = value.item()
+                        elif pd.isna(value):
+                            value = None
+                        elif np.isinf(value) if isinstance(value, float) else False:
+                            value = None
+                        athlete[col] = value
                 athletes_list.append(athlete)
 
             stats[f'Cluster_{cluster_id}'] = {
-                'id': cluster_id,
-                'name': cluster_info['name'],
-                'description': cluster_info['description'],
-                'color': cluster_info['color'],
-                'icon': cluster_info['icon'],
-                'characteristics': cluster_info['characteristics'],
+                'id': int(cluster_id),
+                'name': str(cluster_info['name']),
+                'description': str(cluster_info['description']),
+                'color': str(cluster_info['color']),
+                'icon': str(cluster_info['icon']),
+                'characteristics': [str(c) for c in cluster_info['characteristics']],
                 'size': int(len(cluster_data)),
-                'percentage': float(len(cluster_data) / total * 100),
-                'avg_age': float(cluster_data['Age'].mean()),
-                'avg_weight': float(cluster_data['Weight'].mean()),
-                'avg_height': float(cluster_data['Height'].mean()),
-                'avg_calories': float(cluster_data['Calories_Burned'].mean()),
-                'avg_duration': float(cluster_data['Session_Duration'].mean()),
-                'workout_types': cluster_data['Workout_Type'].value_counts().to_dict(),
-                'athletes': athletes_list[:5]  # First 5 athletes as example
+                'percentage': float(len(cluster_data) / total * 100) if total > 0 else 0.0,
+                'avg_age': float(avg_age),
+                'avg_weight': float(avg_weight),
+                'avg_height': float(avg_height),
+                'avg_calories': float(avg_calories),
+                'avg_duration': float(avg_duration),
+                'workout_types': {str(k): int(v) for k, v in
+                                  cluster_data['Workout_Type'].value_counts().to_dict().items()},
+                'athletes': athletes_list
             }
 
         return stats
