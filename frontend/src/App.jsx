@@ -20,22 +20,20 @@ function App() {
           <Route path="/login" element={<Login />} />
           
           <Route path="/*" element={
-            <RequireAuth>
-              <>
-                <Navbar />
-                <div className="container mx-auto px-4 py-8 flex-1">
-                  <Routes>
-                    <Route path="/" element={<Navigate to="/dashboard" />} />
-                    <Route path="/dashboard" element={<Dashboard />} />
-                    <Route path="/results/:datasetId" element={<Results />} />
-                    
-                    {/* Existing Routes */}
-                    <Route path="/clustering" element={<Clustering />} />
-                    <Route path="/prediction" element={<Prediction />} />
-                  </Routes>
-                </div>
-              </>
-            </RequireAuth>
+            <>
+              <Navbar />
+              <div className="container mx-auto px-4 py-8 flex-1">
+                <Routes>
+                  <Route path="/" element={<Navigate to="/clustering" />} />
+                  <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+                  <Route path="/results/:datasetId" element={<Results />} />
+                  
+                  {/* Public Routes */}
+                  <Route path="/clustering" element={<Clustering />} />
+                  <Route path="/prediction" element={<Prediction />} />
+                </Routes>
+              </div>
+            </>
           } />
         </Routes>
       </div>

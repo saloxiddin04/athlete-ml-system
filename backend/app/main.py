@@ -1,9 +1,13 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from app.routers import athlete
 from app.routers import admin
 from app.routers import dataset
 from app.routers import train
 from app.database import engine, Base
 from app.models import db_models
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 import os
 
 # Create DB tables
@@ -14,7 +18,7 @@ app = FastAPI(title="Athlete Performance API", version="1.0.0")
 # ... (CORS configuration remains the same)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

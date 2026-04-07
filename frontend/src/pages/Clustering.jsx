@@ -81,18 +81,73 @@ const Clustering = () => {
 				</div>
 			</div>
 
+			{/* Model Comparison Section */}
+			{clusters?.model_comparison && clusters.model_comparison.length > 0 && (
+				<div className="bg-white rounded-xl shadow-lg p-6">
+					<h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
+						<Activity className="h-5 w-5 text-indigo-600" />
+						Algoritm Solishtirmasi: K-Means va Agglomerative Clustering
+					</h2>
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+						{clusters.model_comparison.map((model) => (
+							<div
+								key={model.algorithm}
+								className="relative rounded-xl border-2 p-5 transition-all"
+								style={{
+									borderColor: model.is_best ? '#6366f1' : '#e5e7eb',
+									background: model.is_best ? 'linear-gradient(135deg,#eef2ff 0%,#f5f3ff 100%)' : '#f9fafb'
+								}}
+							>
+								{model.is_best && (
+									<span className="absolute -top-3 right-4 bg-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow">
+										✓ Tanlangan Model
+									</span>
+								)}
+								<h3 className="text-lg font-bold text-gray-800 mb-4">
+									{model.algorithm === 'KMeans' ? '🔵 K-Means' : '🟣 Agglomerative'}
+								</h3>
+								<div className="space-y-3">
+									<div className="flex justify-between items-center p-3 bg-white rounded-lg shadow-sm">
+										<div>
+											<p className="text-xs text-gray-500 mb-0.5">Silhouette Score</p>
+											<p className="text-xs text-gray-400">Yuqori — yaxshiroq (max: 1.0)</p>
+										</div>
+										<span className="text-xl font-bold" style={{ color: model.is_best ? '#6366f1' : '#374151' }}>
+											{model.silhouette_score.toFixed(4)}
+										</span>
+									</div>
+									<div className="flex justify-between items-center p-3 bg-white rounded-lg shadow-sm">
+										<div>
+											<p className="text-xs text-gray-500 mb-0.5">Davies-Bouldin Score</p>
+											<p className="text-xs text-gray-400">Past — yaxshiroq (min: 0)</p>
+										</div>
+										<span className="text-xl font-bold text-gray-700">
+											{model.davies_bouldin_score.toFixed(4)}
+										</span>
+									</div>
+								</div>
+							</div>
+						))}
+					</div>
+					<p className="mt-4 text-xs text-gray-400 text-right">
+						* Sistem eng yaxshi Silhouette scoreli algoritmni tanlaydi
+					</p>
+				</div>
+			)}
+
 			{/* Dendrogram */}
 			{clusters?.dendrogram && (
-				<div className="bg-white rounded-xl shadow-lg p-6">
-					<h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-						<Info className="h-5 w-5 text-purple-600" />
+				<div className="rounded-xl shadow-lg p-6" style={{ background: '#0f172a' }}>
+					<h2 className="text-xl font-semibold mb-4 flex items-center gap-2 text-white">
+						<Info className="h-5 w-5 text-purple-400" />
 						Hierarchical Clustering Dendrogramma
 					</h2>
-					<div className="overflow-x-auto">
+					<div className="overflow-x-auto rounded-lg">
 						<img
 							src={`data:image/png;base64,${clusters.dendrogram}`}
 							alt="Dendrogram"
 							className="w-full h-auto"
+							style={{ minWidth: '600px' }}
 						/>
 					</div>
 				</div>

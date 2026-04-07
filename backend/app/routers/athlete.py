@@ -55,16 +55,18 @@ async def get_clusters():
                 "cluster_color": cluster_info['color']
             })
 
-        # Get cluster statistics and dendrogram
+        # Get cluster statistics, dendrogram, and model comparison
         stats = clustering_service.get_cluster_statistics()
         dendrogram = clustering_service.generate_dendrogram()
         summary = clustering_service.get_cluster_summary()
+        model_comparison = clustering_service.get_model_comparison()
 
         return {
             "clusters": result,
             "statistics": stats,
             "dendrogram": dendrogram,
-            "summary": summary
+            "summary": summary,
+            "model_comparison": model_comparison
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
