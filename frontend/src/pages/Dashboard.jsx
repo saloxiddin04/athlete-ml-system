@@ -1,128 +1,117 @@
-import React, { useEffect } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
-import { fetchAthletes } from '../features/athleteSlice'
-import { Flame, Heart, Clock, UserSearch } from 'lucide-react'
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import api from '../api/api';
 
-const Dashboard = () => {
-	const dispatch = useDispatch()
-	const { athletes, loading, error } = useSelector((state) => state.athlete)
+export default function Dashboard() {
+    const [datasets, setDatasets] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [uploading, setUploading] = useState(false);
+    const navigate = useNavigate();
 
-	useEffect(() => {
-		dispatch(fetchAthletes())
-	}, [dispatch])
+    const loadDatasets = async () => {
+        try {
+            const res = await api.get('/datasets/');
+            setDatasets(res.data);
+        } catch (err) {
+            console.error("Failed to load datasets:", err);
+        }
+    };
 
-	if (loading) {
-		return (
-			<div className="flex justify-center items-center h-64">
-				<div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-			</div>
-		)
-	}
+    useEffect(() => {
+        loadDatasets();
+    }, []);
 
-	if (error) {
-		return (
-			<div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-				Error: {error}
-			</div>
-		)
-	}
+    const handleUpload = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
 
-	const stats = [
-		{
-			title: 'Total Athletes',
-			value: athletes?.length || 0,
-			icon: UserSearch,
-			color: 'bg-blue-500',
-		},
-		{
-			title: 'Avg Calories',
-			value: athletes?.length
-				? Math.round(athletes.reduce((acc, curr) => acc + curr.Calories_Burned, 0) / athletes.length)
-				: 0,
-			icon: Flame,
-			color: 'bg-orange-500',
-		},
-		{
-			title: 'Avg Heart Rate',
-			value: athletes?.length
-				? Math.round(athletes.reduce((acc, curr) => acc + curr.Avg_BPM, 0) / athletes.length)
-				: 0,
-			icon: Heart,
-			color: 'bg-red-500',
-		},
-		{
-			title: 'Avg Session',
-			value: athletes?.length
-				? (athletes.reduce((acc, curr) => acc + curr.Session_Duration, 0) / athletes.length).toFixed(1) + 'h'
-				: '0h',
-			icon: Clock,
-			color: 'bg-green-500',
-		},
-	]
+        const formData = new FormData();
+        formData.append('file', file);
+        setUploading(true);
+        try {
+            await api.post('/datasets/upload', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+            loadDatasets();
+        } catch (err) {
+            alert('Upload failed: ' + (err.response?.data?.detail || err.message));
+        } finally {
+            setUploading(false);
+        }
+    };
 
-	return (
-		<div>
-			<h1 className="text-3xl font-bold mb-8">Athlete Dashboard</h1>
+    const handleTrain = async () => {
+        setLoading(true);
+        try {
+            await api.post('/train/');
+            alert('Training complete!');
+            loadDatasets();
+        } catch (err) {
+            alert('Training failed: ' + (err.response?.data?.detail || err.message));
+        } finally {
+            setLoading(false);
+        }
+    };
 
-			{/* Stats Cards */}
-			<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-				{stats.map((stat, index) => (
-					<div key={index} className="bg-white rounded-lg shadow-md p-6">
-						<div className="flex items-center justify-between">
-							<div>
-								<p className="text-gray-500 text-sm">{stat.title}</p>
-								<p className="text-2xl font-bold mt-1">{stat.value}</p>
-							</div>
-							<div className={`${stat.color} p-3 rounded-full`}>
-								<stat.icon className="h-6 w-6 text-white" />
-							</div>
-						</div>
-					</div>
-				))}
-			</div>
+    return (
+        <div className="p-6 max-w-6xl mx-auto">
+            <div className="flex justify-between items-center mb-8">
+                <h1 className="text-3xl font-bold text-gray-800">Datasets Management</h1>
+                <div className="space-x-4 flex">
+                    <label className={"cursor-pointer px-4 py-2 rounded shadow transition text-white " + (uploading ? "bg-gray-400" : "bg-green-600 hover:bg-green-700")}>
+                        {uploading ? 'Uploading...' : 'Upload CSV'}
+                        <input type="file" className="hidden" accept=".csv" onChange={handleUpload} disabled={uploading} />
+                    </label>
+                    <button 
+                        onClick={handleTrain} 
+                        disabled={loading}
+                        className="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 transition disabled:opacity-50"
+                    >
+                        {loading ? 'Training...' : 'Train Models'}
+                    </button>
+                </div>
+            </div>
 
-			{/* Athletes Table */}
-			<div className="bg-white rounded-lg shadow-md overflow-hidden">
-				<div className="px-6 py-4 border-b border-gray-200">
-					<h2 className="text-xl font-semibold">Athletes List</h2>
-				</div>
-				<div className="overflow-x-auto">
-					<table className="w-full">
-						<thead className="bg-gray-50">
-						<tr>
-							<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Age</th>
-							<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Gender</th>
-							<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Weight</th>
-							<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Height</th>
-							<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Avg BPM</th>
-							<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Duration</th>
-							<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Calories</th>
-							<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Workout</th>
-						</tr>
-						</thead>
-						<tbody className="bg-white divide-y divide-gray-200">
-						{athletes?.map((athlete, index) => (
-							<tr key={index} className="hover:bg-gray-50">
-								<td className="px-6 py-4 whitespace-nowrap">{athlete.Age}</td>
-								<td className="px-6 py-4 whitespace-nowrap">{athlete.Gender}</td>
-								<td className="px-6 py-4 whitespace-nowrap">{athlete.Weight} kg</td>
-								<td className="px-6 py-4 whitespace-nowrap">{athlete.Height} m</td>
-								<td className="px-6 py-4 whitespace-nowrap">{athlete.Avg_BPM}</td>
-								<td className="px-6 py-4 whitespace-nowrap">{athlete.Session_Duration} h</td>
-								<td className="px-6 py-4 whitespace-nowrap">{athlete.Calories_Burned}</td>
-								<td className="px-6 py-4 whitespace-nowrap">
-                    <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                      {athlete.Workout_Type}
-                    </span>
-								</td>
-							</tr>
-						))}
-						</tbody>
-					</table>
-				</div>
-			</div>
-		</div>
-	)
+            <div className="bg-white shadow-lg rounded-lg overflow-hidden border border-gray-100">
+                <table className="w-full text-left border-collapse">
+                    <thead className="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th className="py-3 px-6 text-gray-700 font-semibold">Dataset</th>
+                            <th className="py-3 px-6 text-gray-700 font-semibold">Rows</th>
+                            <th className="py-3 px-6 text-gray-700 font-semibold">Cols</th>
+                            <th className="py-3 px-6 text-gray-700 font-semibold">Uploaded</th>
+                            <th className="py-3 px-6 text-gray-700 font-semibold">Trained</th>
+                            <th className="py-3 px-6 text-gray-700 font-semibold">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                        {datasets.map(ds => (
+                            <tr key={ds.id} className="hover:bg-blue-50 transition-colors">
+                                <td className="py-3 px-6">{ds.filename}</td>
+                                <td className="py-3 px-6">{ds.row_count}</td>
+                                <td className="py-3 px-6">{ds.column_count}</td>
+                                <td className="py-3 px-6">{new Date(ds.uploaded_at).toLocaleDateString()}</td>
+                                <td className="py-3 px-6">{ds.is_trained ? '✅' : '❌'}</td>
+                                <td className="py-3 px-6">
+                                    {ds.is_trained && (
+                                        <button 
+                                            onClick={() => navigate(`/results/${ds.id}`)}
+                                            className="text-blue-600 font-medium hover:text-blue-800 hover:underline"
+                                        >
+                                            View Results
+                                        </button>
+                                    )}
+                                </td>
+                            </tr>
+                        ))}
+                        {datasets.length === 0 && (
+                            <tr>
+                                <td colSpan="6" className="py-8 text-center text-gray-500 italic">No datasets uploaded yet. Upload a CSV to get started.</td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
 }
-
-export default Dashboard

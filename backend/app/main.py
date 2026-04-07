@@ -1,14 +1,20 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from app.routers import athlete
+from app.routers import admin
+from app.routers import dataset
+from app.routers import train
+from app.database import engine, Base
+from app.models import db_models
 import os
+
+# Create DB tables
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Athlete Performance API", version="1.0.0")
 
-# Configure CORS
+# ... (CORS configuration remains the same)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],  # Vite default port
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -16,6 +22,9 @@ app.add_middleware(
 
 # Include routers
 app.include_router(athlete.router, prefix="/api", tags=["athletes"])
+app.include_router(admin.router, prefix="/api", tags=["admin"])
+app.include_router(dataset.router, prefix="/api", tags=["datasets"])
+app.include_router(train.router, prefix="/api", tags=["train"])
 
 @app.on_event("startup")
 async def startup_event():

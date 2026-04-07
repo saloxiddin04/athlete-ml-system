@@ -72,7 +72,7 @@ class ClusteringService:
     def load_and_train(self, save_model=True):
         """Load data and train models"""
         print("Service: Model train qilinmoqda...")
-        self.df, self.cluster_labels = self.model.train_full_pipeline(self.data_path)
+        self.df, self.cluster_labels, _ = self.model.train_full_pipeline(self.data_path)
 
         # Add cluster labels to dataframe
         self.df['Cluster'] = self.cluster_labels
